@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lithium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --electric-blue: #0ea5e9;
+            --bg-main: #000000;
+            --sidebar-bg: #0a0a0a;
+            --card-bg: #111111;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --border: #222222;
+            --input-bg: #111111;
+            --transition: all 0.2s ease-out;
+        }
+
+        [data-theme="light"] {
+            --bg-main: #ffffff;
+            --sidebar-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --input-bg: #f1f5f9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        #sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            flex-shrink: 0;
+        }
+
+        .logo-area { display: flex; align-items: center; gap: 10px; margin-bottom: 30px; }
+        .logo-box { background: var(--electric-blue); color: white; padding: 4px; border-radius: 6px; }
+
+        .nav-item { 
+            display: flex; align-items: center; gap: 12px; padding: 12px; 
+            border-radius: 10px; cursor: pointer; color: var(--text-main); font-weight: 500;
+            margin-bottom: 4px; transition: var(--transition);
+        }
+        .nav-item:hover { background: var(--border); }
+        .nav-item.active { background: var(--electric-blue); color: white; }
+
+        .section-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin: 24px 0 8px 12px; }
+
+        .history-list { flex-grow: 1; overflow-y: auto; }
+        .history-item {
+            padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; color: var(--text-muted);
+            cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 10px;
+            position: relative; touch-action: pan-x;
+        }
+        .history-item:hover { color: var(--text-main); background: var(--border); }
+
+        /* Main Viewport */
+        #viewport { flex-grow: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
+
+        .view-section { 
+            position: absolute; inset: 0; padding: 24px; 
+            display: none; opacity: 0; transition: var(--transition);
+        }
+        .view-section.active { display: flex; flex-direction: column; opacity: 1; z-index: 5; }
+
+        /* Chat UI */
+        .chat-container { display: flex; flex-direction: column; height: 100%; max-width: 900px; margin: 0 auto; width: 100%; }
+        .chat-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+        
+        #chat-flow { flex-grow: 1; overflow-y: auto; padding: 10px 0; display: flex; flex-direction: column; gap: 16px; }
+        .bubble { max-width: 80%; padding: 14px 18px; border-radius: 16px; font-size: 0.95rem; line-height: 1.5; }
+        .user-b { align-self: flex-end; background: var(--electric-blue); color: white; border-bottom-right-radius: 4px; }
+        .lithium-b { align-self: flex-start; background: var(--card-bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+
+        .input-wrapper { padding: 20px 0; display: flex; gap: 12px; align-items: center; }
+        .input-box { flex-grow: 1; background: var(--input-bg); border: 1px solid var(--border); display: flex; align-items: center; padding: 4px 12px; border-radius: 14px; }
+        input { flex-grow: 1; background: transparent; border: none; color: var(--text-main); padding: 10px; outline: none; font-size: 1rem; }
+
+        /* Settings - Top Right Access */
+        .top-tools { display: flex; align-items: center; gap: 15px; }
+        #settings-modal {
+            display: none; position: fixed; inset: 0; 
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(12px);
+            z-index: 9999; align-items: center; justify-content: center;
+        }
+        .settings-card { background: var(--card-bg); border: 1px solid var(--border); padding: 32px; border-radius: 24px; width: 90%; max-width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+
+        .btn { background: var(--electric-blue); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn:active { transform: scale(0.98); }
+
+        select { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border); padding: 10px; border-radius: 8px; outline: none; }
+
+        .footer-user { padding-top: 15px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+        @media (max-width: 768px) { #sidebar { width: 70px; padding: 15px 10px; } .logo-area span, .nav-item span, .section-label, .footer-user span, .history-item span { display: none; } #sidebar .logo-area { justify-content: center; padding: 0; } #sidebar .nav-item { justify-content: center; } }
+    </style>
+</head>
+<body data-theme="dark">
+
+<aside id="sidebar">
+    <div class="logo-area">
+        <div class="logo-box"><i data-lucide="zap" style="width: 18px;"></i></div>
+        <span style="font-weight: 800; font-size: 1.1rem;">Lithium</span>
+    </div>
+
+    <div class="nav-item active" onclick="showView('home', this)"><i data-lucide="layout"></i> <span>Dashboard</span></div>
+    <div class="nav-item" onclick="showView('chat', this)"><i data-lucide="message-circle"></i> <span>Chat</span></div>
+    <div class="nav-item"><i data-lucide="cpu"></i> <span>Ions</span></div>
+
+    <div class="section-label">History</div>
+    <div id="chat-hist-list" class="history-list"></div>
+
+    <div class="footer-user">
+        <span id="display-user" style="font-size: 0.85rem; font-weight: 600;">User</span>
+        <i data-lucide="log-out" style="cursor:pointer; width: 18px; color: var(--text-muted);" onclick="location.reload()"></i>
+    </div>
+</aside>
+
+<main id="viewport">
+    <!-- DASHBOARD -->
+    <section id="home-view" class="view-section active">
+        <h1 style="font-size: 2.2rem; font-weight: 700; margin-bottom: 8px;">Hey.</h1>
+        <p style="color: var(--text-muted); margin-bottom: 40px;">Ready to build something together?</p>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+            <div style="background: var(--card-bg); border: 1px solid var(--border); padding: 28px; border-radius: 20px;">
+                <h3 style="margin-bottom: 12px;">New Project</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">Organize your ideas into a workspace.</p>
+                <button class="btn" onclick="showView('chat', document.querySelectorAll('.nav-item')[1])">Get Started</button>
+            </div>
+            <div style="background: var(--card-bg); border: 1px solid var(--border); padding: 28px; border-radius: 20px;">
+                <h3 style="margin-bottom: 12px;">Customize Ions</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">Tailor the AI personality to your style.</p>
+                <button class="btn" style="background:transparent; border: 1px solid var(--border);">Manage</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="chat-view" class="view-section">
+        <div class="chat-container">
+            <div class="chat-header">
+                <select id="mode-select">
+                    <option value="standard">Standard Mode</option>
+                    <option value="voltage">Voltage (Coding)</option>
+                    <option value="image">Image Gen</option>
+                    <option value="research">Research</option>
+                </select>
+                <div class="top-tools">
+                    <i data-lucide="settings" style="cursor:pointer; width: 20px; color: var(--electric-blue);" onclick="openSettings()"></i>
+                </div>
+            </div>
+
+            <div id="chat-flow">
+                <div class="bubble lithium-b">I'm here. What's on your mind?</div>
+            </div>
+
+            <div class="input-wrapper">
+                <div class="input-box">
+                    <input type="text" id="chat-input" placeholder="Message Lithium...">
+                </div>
+                <button class="btn" onclick="sendMessage()"><i data-lucide="send" style="width:18px"></i></button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" onclick="closeSettings()">
+    <div class="settings-card" onclick="event.stopPropagation()">
+        <h2 style="margin-bottom: 24px;">Settings</h2>
+        
+        <div style="margin-bottom: 20px;">
+            <label class="section-label" style="margin:0 0 8px 0; display:block">Your Name</label>
+            <input type="text" id="name-in" placeholder="Eren" style="width:100%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text-main); padding: 12px; border-radius: 10px;">
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <label class="section-label" style="margin:0 0 8px 0; display:block">Visual Theme</label>
+            <select id="theme-in" style="width:100%">
+                <option value="dark">Dark - Electric</option>
+                <option value="light">Light - Clean</option>
+            </select>
+        </div>
+
+        <button class="btn" style="width:100%; justify-content: center;" onclick="saveSettings()">Save & Close</button>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    let chatData = ["Concept Draft", "Logic Flow"];
+
+    function showView(id, el) {
+        document.querySelectorAll('.view-section').forEach(s => {
+            s.classList.remove('active');
+            s.style.display = 'none';
+        });
+        const active = document.getElementById(id + '-view');
+        active.style.display = 'flex';
+        setTimeout(() => active.classList.add('active'), 10);
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function renderHistory() {
+        const container = document.getElementById('chat-hist-list');
+        container.innerHTML = '';
+        chatData.forEach((t, i) => {
+            const d = document.createElement('div');
+            d.className = 'history-item';
+            d.innerHTML = `<i data-lucide="message-square" style="width:14px;"></i> <span>${t}</span>`;
+            let startX;
+            d.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+            d.addEventListener('touchend', e => {
+                if (startX - e.changedTouches[0].clientX > 80) {
+                    d.style.transform = "translateX(-100%)";
+                    d.style.opacity = "0";
+                    setTimeout(() => { chatData.splice(i,1); renderHistory(); }, 200);
+                }
+            });
+            container.appendChild(d);
+        });
+        lucide.createIcons();
+    }
+
+    function sendMessage() {
+        const inp = document.getElementById('chat-input');
+        const val = inp.value.trim();
+        const mode = document.getElementById('mode-select').value;
+        if (!val) return;
+        appendBubble(val, 'user-b');
+        inp.value = '';
+        setTimeout(() => {
+            let res = "Got it. Let's keep going.";
+            if (mode === 'image') {
+                const url = `https://pollinations.ai/p/${encodeURIComponent(val)}?width=1024&height=1024&nologo=true`;
+                res = `Just finished that for you:<br><img src="${url}" style="width:100%; border-radius:12px; margin-top:12px; border:1px solid var(--border);">`;
+            } else if (mode === 'voltage') {
+                res = "Code is updated and clean. Ready for the next run.";
+            } else if (mode === 'research') {
+                res = "Found some interesting data nodes on that. Here's the breakdown.";
+            }
+            appendBubble(res, 'lithium-b');
+        }, 500);
+    }
+
+    function appendBubble(txt, cls) {
+        const b = document.createElement('div');
+        b.className = `bubble ${cls}`;
+        b.innerHTML = txt;
+        const flow = document.getElementById('chat-flow');
+        flow.appendChild(b);
+        flow.scrollTop = flow.scrollHeight;
+    }
+
+    function openSettings() { document.getElementById('settings-modal').style.display = 'flex'; }
+    function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+    
+    function saveSettings() {
+        const name = document.getElementById('name-in').value || "User";
+        const theme = document.getElementById('theme-in').value;
+        document.getElementById('display-user').innerText = name;
+        document.body.setAttribute('data-theme', theme);
+        closeSettings();
+    }
+
+    document.getElementById('chat-input').addEventListener('keypress', e => { if(e.key === 'Enter') sendMessage(); });
+    renderHistory();
+</script>
+
+</body>
+</html>
